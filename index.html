@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyst Portal · 180 Degrees Consulting at UC San Diego</title>
+<script src="config.js"></script>
+<style>
+/* Brand: swap --accent / --font for the official 180DC values from the brand guidelines. */
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc;
+  --ink: #191919; --ink-2: #666666; --ink-3: #8a8f96;
+  --line: #e7e7e7; --line-2: #d9dde2;
+  --accent: #257de0; --accent-ink: #1b64be; --accent-soft: #e8f1fc;
+  --good: #0aac23; --good-ink: #006c10; --good-soft: #e7f6ea;
+  --critical: #dc3c3d; --critical-ink: #b42b2c; --critical-soft: #fbeaea;
+  --warning: #fbb315; --warning-ink: #8a5a00; --warning-soft: #fdf4e1;
+  --radius: 12px; --shadow: 0 1px 2px rgba(11,11,11,.04);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0b; --surface: #191919; --surface-2: #202020;
+    --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7c7c7c;
+    --line: #303030; --line-2: #3a3a3a;
+    --accent: #338ced; --accent-ink: #84b9f3; --accent-soft: #16263a;
+    --good-ink: #53c556; --good-soft: #13301a;
+    --critical-ink: #eb6263; --critical-soft: #3a1717;
+    --warning-ink: #fbb315; --warning-soft: #352a10;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-ink); }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { font-size: 24px; } h2 { font-size: 17px; } h3 { font-size: 15px; }
+.muted { color: var(--ink-2); } .small { font-size: 13px; } .tiny { font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; }
+.brand { padding: 4px 10px 18px; }
+.brand b { display: block; font-size: 16px; color: var(--accent-ink); }
+.brand span { font-size: 12px; color: var(--ink-2); }
+.navlbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); padding: 14px 10px 4px; font-weight: 600; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.nav a:hover { background: var(--surface-2); color: var(--ink); }
+.nav a.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.nav svg { width: 18px; height: 18px; flex: none; }
+.me { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.me b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent-ink); cursor: pointer; text-decoration: underline; font-size: 13px; }
+main { padding: 28px 32px 60px; max-width: 1140px; width: 100%; }
+.pagehead { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.pagehead p { margin: 4px 0 0; color: var(--ink-2); }
+.pagehead .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+/* Cards & grids */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.card > h2 { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.card > h2 .right { margin-left: auto; font-weight: 500; font-size: 13px; }
+.grid { display: grid; gap: 16px; }
+.g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+.g2 { grid-template-columns: 1fr 1fr; } .g21 { grid-template-columns: 2fr 1fr; } .g12 { grid-template-columns: 1fr 1.4fr; }
+.stack { display: grid; gap: 16px; }
+.mt { margin-top: 16px; }
+
+/* Stat tiles */
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.tile .lbl { font-size: 13px; color: var(--ink-2); }
+.tile .val { font-size: 30px; font-weight: 700; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.tile.hero .val { font-size: 40px; color: var(--accent-ink); }
+.tile .val.crit { color: var(--critical-ink); }
+
+/* Bars */
+.bar { height: 8px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; transition: width .3s; }
+.bar.lg { height: 10px; }
+.hbar { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 52px; gap: 12px; align-items: center; padding: 7px 0; }
+.hbar .track { height: 20px; position: relative; border-left: 1px solid var(--line-2); }
+.hbar .track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hbar .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hbar .k { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Pills */
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good-ink); }
+.pill.crit { background: var(--critical-soft); color: var(--critical-ink); }
+.pill.warn { background: var(--warning-soft); color: var(--warning-ink); }
+.pill.grey { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+
+/* Buttons & inputs */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid transparent; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; text-decoration: none; }
+.btn:hover { filter: brightness(1.05); }
+.btn.sec { background: var(--surface); color: var(--ink); border-color: var(--line-2); }
+.btn.ghost { background: none; color: var(--ink-2); border-color: transparent; padding: 6px 8px; }
+.btn.danger { background: var(--surface); color: var(--critical-ink); border-color: var(--line-2); }
+.btn.danger.armed { background: var(--critical); color: #fff; border-color: var(--critical); }
+.btn.sm { padding: 5px 10px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.inp, select.inp, textarea.inp { width: 100%; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); min-width: 0; }
+.inp:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+textarea.inp { resize: vertical; min-height: 70px; }
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.formgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+/* Tasks */
+ul.tasks { list-style: none; padding: 0; margin: 0; }
+.task { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.task:first-child { border-top: 0; }
+.task .lbl { flex: 1; min-width: 170px; }
+.task .wk { font-size: 12px; color: var(--ink-2); }
+.task.done .lbl { color: var(--ink-2); }
+.box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-2); display: inline-grid; place-items: center; flex: none; color: #fff; font-size: 12px; background: var(--surface); }
+.task.done .box, .box.on { background: var(--good); border-color: var(--good); }
+button.box { cursor: pointer; padding: 0; }
+button.box:hover { border-color: var(--accent); }
+.task form { display: flex; gap: 6px; flex: 1 1 260px; }
+.task .val { font-size: 13px; color: var(--ink-2); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Week accordion */
+details.wk { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow); }
+details.wk > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+details.wk > summary::-webkit-details-marker { display: none; }
+.wklabel { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); min-width: 66px; }
+.wkbody { padding: 4px 20px 16px; border-top: 1px solid var(--line); }
+.wkbody p { margin: 12px 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.links a { text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 8px; }
+.links a:hover { border-color: var(--accent); }
+.summ-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-size: 12px; color: var(--ink-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl th[data-sort] { cursor: pointer; user-select: none; }
+.tbl th[data-sort]:hover { color: var(--ink); }
+.tbl td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl tr.click { cursor: pointer; }
+.tbl tr.click:hover td { background: var(--surface-2); }
+.tbl .pc { display: grid; grid-template-columns: 1fr 42px; gap: 10px; align-items: center; min-width: 140px; }
+.grid-tbl td, .grid-tbl th { text-align: center; }
+.tbl.members td { white-space: nowrap; }
+.grid-tbl td:first-child, .grid-tbl th:first-child { text-align: left; }
+
+/* Leaderboard */
+.team { display: grid; grid-template-columns: 36px 1fr 60px; gap: 2px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.team:first-child { border-top: 0; }
+.team.mine { background: var(--accent-soft); margin: 0 -20px; padding: 14px 20px; border-radius: 8px; border-top-color: transparent; }
+.team.mine .bar { background: var(--surface); }
+.rank { font-size: 20px; font-weight: 700; color: var(--ink-3); text-align: center; grid-row: span 2; }
+.team .pct { font-weight: 700; font-size: 18px; text-align: right; grid-row: span 2; font-variant-numeric: tabular-nums; }
+.team .who { font-size: 12px; color: var(--ink-2); }
+
+/* Misc */
+.empty { padding: 26px; text-align: center; color: var(--ink-2); }
+.center { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.signin { max-width: 420px; text-align: center; padding: 34px 30px; }
+.signin h1 { margin: 6px 0 8px; }
+.gbtn { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; cursor: pointer; margin: 18px 0 10px; }
+.gbtn:hover { background: var(--surface-2); }
+.err { color: var(--critical-ink); background: var(--critical-soft); padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+.note { background: var(--surface-2); border: 1px dashed var(--line-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+.spin { width: 26px; height: 26px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; margin: 0 auto 12px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.subtabs a { padding: 9px 14px; text-decoration: none; color: var(--ink-2); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtabs a.on { color: var(--accent-ink); border-bottom-color: var(--accent); }
+.list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.list-row:first-child { border-top: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.it-row { display: grid; grid-template-columns: 1fr 150px 92px 34px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.wk-admin { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface); }
+.wk-admin .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 50; max-width: 260px; }
+#tip.show { opacity: 1; }
+#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; max-width: 90vw; }
+#toast.show { opacity: 1; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: inline-grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+
+@media (max-width: 980px) {
+  .g4, .g5 { grid-template-columns: repeat(2, 1fr); }
+  .g2, .g21, .g12 { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; gap: 2px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 4px 8px; width: 100%; }
+  .navlbl, .nav a span.hide-sm { display: none; }
+  .nav { display: contents; }
+  .nav a { padding: 6px 10px; font-size: 14px; }
+  .me { margin: 0 0 0 auto; border: 0; padding: 0 6px; }
+  .me b, .me .tiny { display: none; }
+  main { padding: 20px 16px 50px; }
+  .hbar { grid-template-columns: 110px 1fr 44px; }
+  .it-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="root"><div class="center"><div><div class="spin"></div><div class="muted">Loading…</div></div></div></div>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const CFG = window.PORTAL_CONFIG || {};
+const OWNERS = (CFG.owners || []).map(e => e.toLowerCase());
+const S = { user: null, me: null, isExec: false, data: null, unsub: null, ui: { sort: { key: 'pct', dir: 1 }, armed: null, editMember: null, editWeek: null, shuffle: null, attWeek: null, editing: {} }, pending: false };
+const $root = document.getElementById('root');
+let B = null; // backend
+
+// ---------- helpers ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? esc(String(u).trim()) : '#';
+const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const first = n => String(n || '').split(' ')[0];
+const enc = encodeURIComponent;
+function fmtDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function ago(ms) {
+  if (!ms) return '—';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
+  if (s < 86400) return Math.round(s / 3600) + 'h ago';
+  if (s < 86400 * 30) return Math.round(s / 86400) + 'd ago';
+  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+function errMsg(e) {
+  const c = e && (e.code || e.message) || '';
+  if (String(c).includes('permission')) return 'You don’t have permission to do that.';
+  if (String(c).includes('unavailable') || String(c).includes('network')) return 'You look offline. Check your connection.';
+  return 'Something went wrong. Try again.';
+}
+const ICON = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  weeks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M16 21V5M12 21v-6M4 21h16"/></svg>',
+  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+// ---------- derived data ----------
+function model() {
+  const d = S.data;
+  const modules = Object.entries(d.modules || {}).map(([id, m]) => Object.assign({ id, items: [], links: [], status: 'locked', order: 0 }, m, { id }))
+    .map(m => Object.assign(m, { items: (m.items || []).filter(i => i && i.id), links: (m.links || []).filter(l => l && l.url) }))
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const open = modules.filter(m => m.status === 'open');
+  const visible = modules.filter(m => m.status !== 'hidden');
+  const countable = open.flatMap(m => m.items.filter(i => i.counts !== false).map(i => Object.assign({ moduleId: m.id, week: m.week }, i)));
+  const members = Object.entries(d.members || {}).map(([email, m]) => Object.assign({ email, name: '', team: '', role: 'member', active: true }, m, { email }));
+  const analysts = members.filter(m => m.active !== false && m.role !== 'exec');
+  const isDone = (email, it) => it.kind === 'exec' ? !!(d.confirm[email] && d.confirm[email][it.id]) : !!(d.progress[email] && d.progress[email].done && d.progress[email].done[it.id]);
+  const stat = email => {
+    const doneItems = countable.filter(i => isDone(email, i));
+    const pd = (d.progress[email] && d.progress[email].done) || {};
+    const last = Math.max(0, ...Object.values(pd).map(Number).filter(Boolean));
+    return { done: doneItems.length, total: countable.length, pct: pct(doneItems.length, countable.length), missing: countable.filter(i => !isDone(email, i)), last };
+  };
+  const stats = {}; analysts.forEach(a => { stats[a.email] = stat(a.email); });
+  const teams = {};
+  analysts.forEach(a => { if (!a.team) return; (teams[a.team] = teams[a.team] || { team: a.team, members: [] }).members.push(a); });
+  const board = Object.values(teams).map(t => ({ team: t.team, members: t.members, pct: Math.round(t.members.reduce((s, m) => s + stats[m.email].pct, 0) / t.members.length) }))
+    .sort((a, b) => b.pct - a.pct || a.team.localeCompare(b.team, undefined, { numeric: true }));
+  const weekStats = open.map(m => {
+    const its = m.items.filter(i => i.counts !== false);
+    const per = analysts.map(a => pct(its.filter(i => isDone(a.email, i)).length, its.length));
+    return { m, avg: per.length && its.length ? Math.round(per.reduce((s, x) => s + x, 0) / per.length) : 0, full: per.filter(x => x === 100).length, n: analysts.length, hasItems: its.length > 0 };
+  });
+  const avg = analysts.length ? Math.round(analysts.reduce((s, a) => s + stats[a.email].pct, 0) / analysts.length) : 0;
+  return { modules, open, visible, countable, members, analysts, stats, board, weekStats, avg, isDone };
+}
+
+// ---------- boot ----------
+function boot() {
+  if (window.PortalBackend) return start(window.PortalBackend);
+  window.addEventListener('portal-backend', () => start(window.PortalBackend), { once: true });
+  setTimeout(() => { if (!B) renderFatal('Couldn’t load sign-in. Check your connection or turn off any blocker for gstatic.com and googleapis.com, then refresh.'); }, 15000);
+}
+function start(backend) {
+  if (B) return; B = backend;
+  if (B.configError) return renderFatal(B.configError);
+  B.onAuth(async user => {
+    if (S.unsub) { S.unsub(); S.unsub = null; }
+    S.data = null;
+    if (!user) { S.user = null; return renderSignIn(); }
+    S.user = user;
+    renderCenter('<div class="spin"></div><div class="muted">Loading your portal…</div>');
+    let m = null;
+    try { m = await B.getMember(user.email); } catch (e) { return renderCenter(`<p class="err">Couldn’t check your membership. ${esc(errMsg(e))}</p><button class="btn sec" data-act="signout">Sign out</button>`); }
+    const owner = OWNERS.includes(user.email);
+    if ((!m || m.active === false) && !owner) return renderNotMember();
+    S.me = Object.assign({ name: user.name, team: '', role: owner ? 'exec' : 'member' }, m || {});
+    S.isExec = owner || S.me.role === 'exec';
+    S.unsub = B.subscribe({ email: user.email, exec: S.isExec }, data => { S.data = data; scheduleRender(); }, e => toast(errMsg(e)));
+  });
+}
+
+// ---------- render plumbing ----------
+function fieldFocused() {
+  const a = document.activeElement;
+  return a && a.closest && a.closest('main') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox';
+}
+function scheduleRender() { if (fieldFocused()) { S.pending = true; return; } render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (S.pending && !fieldFocused()) { S.pending = false; render(); } }, 120));
+window.addEventListener('hashchange', () => { S.ui.armed = null; render(); window.scrollTo(0, 0); });
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const parts = h.split('/').map(decodeURIComponent);
+  return parts[0] ? parts : [S.isExec ? 'exec' : 'home'];
+}
+
+function renderCenter(html) { $root.innerHTML = `<div class="center"><div class="card signin">${html}</div></div>`; }
+function renderFatal(msg) { renderCenter(`<h1>Portal unavailable</h1><p class="err">${esc(msg)}</p>`); }
+function renderSignIn(msg) {
+  renderCenter(`<div class="tiny muted">180 Degrees Consulting at UC San Diego</div>
+    <h1>Analyst Portal</h1>
+    <p class="muted">Your weeks, progress and team standings, all in one place.</p>
+    <button class="gbtn" data-act="signin"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button>
+    ${msg ? `<p class="err">${msg}</p>` : ''}
+    <p class="tiny muted">Use the Google account the exec team has on the member list.</p>`);
+}
+function renderNotMember() {
+  renderCenter(`<h1>Not on the list yet</h1>
+    <p class="muted"><b>${esc(S.user.email)}</b> isn’t on the member list.</p>
+    <p class="small muted">Ask the exec team to add this exact email, or sign in with the account you gave them.</p>
+    <button class="btn sec" data-act="signout">Use a different account</button>`);
+}
+
+function render() {
+  if (!S.user || !S.data) return;
+  const M = model();
+  const r = route();
+  const memberNav = [['home', 'Home', ICON.home], ['weeks', S.isExec ? 'Weeks (preview)' : 'My weeks', ICON.weeks], ['leaderboard', 'Leaderboard', ICON.board]];
+  const execNav = [['exec', 'Exec dashboard', ICON.dash], ['attendance', 'Confirm', ICON.check], ['admin', 'Admin', ICON.admin]];
+  const link = ([k, l, ic]) => `<a href="#/${k}" class="${r[0] === k ? 'on' : ''}">${ic}<span>${l}</span></a>`;
+  const nav = S.isExec
+    ? `<div class="navlbl">Exec</div>${execNav.map(link).join('')}<div class="navlbl">Member view</div>${[memberNav[1], memberNav[2]].map(link).join('')}`
+    : memberNav.map(link).join('');
+  let body;
+  try {
+    switch (r[0]) {
+      case 'home': body = S.isExec ? viewExec(M) : viewHome(M); break;
+      case 'weeks': body = viewWeeks(M); break;
+      case 'leaderboard': body = viewBoard(M); break;
+      case 'exec': body = S.isExec ? (r[1] === 'm' ? viewMember(M, r[2]) : viewExec(M)) : viewHome(M); break;
+      case 'attendance': body = S.isExec ? viewAttendance(M) : viewHome(M); break;
+      case 'admin': body = S.isExec ? viewAdmin(M, r[1] || 'members') : viewHome(M); break;
+      default: body = S.isExec ? viewExec(M) : viewHome(M);
+    }
+  } catch (e) { console.error(e); body = `<p class="err">This page hit an error. Try refreshing.</p>`; }
+  const openState = {};
+  $root.querySelectorAll('details[data-id]').forEach(d => { openState[d.dataset.id] = d.open; });
+  const y = window.scrollY;
+  $root.innerHTML = `<div class="shell">
+    <aside class="side">
+      <div class="brand"><b>Analyst Portal</b><span>180 Degrees Consulting at UC San Diego</span></div>
+      <nav class="nav">${nav}</nav>
+      <div class="me"><b>${esc(S.me.name || S.user.email)}</b><div class="tiny muted">${S.isExec ? 'Exec' : esc(S.me.team || 'Analyst')}</div><button class="linkbtn" data-act="signout">Sign out</button></div>
+    </aside>
+    <main>${body}</main>
+  </div>`;
+  $root.querySelectorAll('details[data-id]').forEach(d => { if (d.dataset.id in openState) d.open = openState[d.dataset.id]; });
+  window.scrollTo(0, y);
+}
+
+// ---------- shared pieces ----------
+function tile(lbl, val, sub, cls = '') { return `<div class="tile ${cls}"><div class="lbl">${lbl}</div><div class="val ${cls.includes('crit') ? 'crit' : ''}">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`; }
+function bar(p, cls = '') { return `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`; }
+function statusPill(st) {
+  if (!st.total) return '<span class="pill grey">Nothing open</span>';
+  if (st.pct === 100) return '<span class="pill good">✓ Caught up</span>';
+  if (st.pct < 50) return '<span class="pill crit">⚠ Behind</span>';
+  return '<span class="pill">On track</span>';
+}
+function linksHTML(m) { return m.links.length ? `<div class="links">${m.links.map(l => `<a href="${safeUrl(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Link')} ↗</a>`).join('')}</div>` : ''; }
+
+function taskHTML(M, it, opts = {}) {
+  const email = S.user.email;
+  const d = S.data;
+  const done = M.isDone(email, it);
+  const sub = (d.submissions[email] || {})[it.id];
+  const wk = opts.showWeek ? `<div class="wk">${esc(it.week || '')}</div>` : '';
+  const id = esc(it.id);
+  const ro = opts.readonly;
+  if (it.kind === 'exec') {
+    return `<li class="task ${done ? 'done' : ''}"><span class="box">${done ? '✓' : ''}</span><div class="lbl">${esc(it.label)}${wk}</div>
+      <span class="pill ${done ? 'good' : 'warn'}">${done ? '✓ Confirmed' : 'Exec confirms'}</span></li>`;
+  }
+  if (it.kind === 'check' || !it.kind) {
+    return `<li class="task ${done ? 'done' : ''}"><button class="box" data-act="check" data-id="${id}" data-done="${done ? 1 : 0}" ${ro ? 'disabled' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}">${done ? '✓' : ''}</button><div class="lbl">${esc(it.label)}${wk}</div></li>`;
+  }
+  const isLink = it.kind === 'link';
+  if (done && !S.ui.editing[it.id]) {
+    const v = sub && sub.value ? (isLink ? `<a href="${safeUrl(sub.value)}" target="_blank" rel="noopener">Open ↗</a>` : esc(sub.value)) : '';
+    return `<li class="task done"><span class="box">✓</span><div class="lbl">${esc(it.label)}${wk}</div><span class="val">${v}</span>${ro ? '' : `<button class="btn ghost sm" data-act="edit-task" data-id="${id}">Edit</button>`}</li>`;
+  }
+  return `<li class="task"><span class="box"></span><div class="lbl">${esc(it.label)}${wk}</div>
+    <form data-act="save-task" data-id="${id}"><input class="inp" name="v" type="${isLink ? 'url' : 'text'}" placeholder="${isLink ? 'Paste a link (https://…)' : 'Type here'}" value="${esc(sub ? sub.value : '')}" ${ro ? 'disabled' : ''} required><button class="btn sm" ${ro ? 'disabled' : ''}>Submit</button></form></li>`;
+}
+
+// ---------- member views ----------
+function viewHome(M) {
+  const email = S.user.email;
+  const st = M.stats[email] || { done: 0, total: M.countable.length, pct: 0, missing: M.countable };
+  const myTeam = S.me.team;
+  const rank = M.board.findIndex(t => t.team === myTeam);
+  const next = st.missing.filter(i => i.kind !== 'exec').slice(0, 5);
+  const waiting = st.missing.filter(i => i.kind === 'exec');
+  const latest = M.open[M.open.length - 1];
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return `<div class="pagehead"><div><h1>${greet}, ${esc(first(S.me.name) || 'there')}</h1><p>${myTeam ? esc(myTeam) + ' · ' : ''}Here’s where you stand.</p></div></div>
+  <div class="grid g4">
+    <div class="tile hero"><div class="lbl">Your progress</div><div class="val">${st.pct}%</div><div class="mt" style="margin-top:10px">${bar(st.pct, 'lg')}</div></div>
+    ${tile('Tasks done', `${st.done}<span class="muted" style="font-size:18px">/${st.total}</span>`, 'Across open weeks')}
+    ${tile('Team rank', rank > -1 ? `#${rank + 1}<span class="muted" style="font-size:18px"> of ${M.board.length}</span>` : '—', rank > -1 ? `${esc(myTeam)} · ${M.board[rank].pct}%` : 'No team yet')}
+    ${tile('Cohort average', M.avg + '%', st.pct >= M.avg ? 'You’re at or above it' : 'You’re below it')}
+  </div>
+  <div class="grid g21 mt">
+    <div class="card"><h2>Next up <span class="right muted">${next.length ? '' : ''}</span></h2>
+      ${next.length ? `<ul class="tasks">${next.map(i => taskHTML(M, i, { showWeek: true })).join('')}</ul>` : `<div class="empty">${st.total ? '✓ Nothing left for you to do right now.' : 'Nothing is open yet.'}</div>`}
+      ${waiting.length ? `<p class="small muted" style="margin:12px 0 0">Waiting on exec to confirm: ${waiting.map(i => esc(i.week + ' ' + i.label.toLowerCase())).join(', ')}.</p>` : ''}
+    </div>
+    <div class="stack">
+      ${latest ? `<div class="card"><h2>This week</h2><div class="wklabel">${esc(latest.week)}</div><div style="font-weight:600;margin:2px 0">${esc(latest.title)}</div>${latest.date ? `<div class="small muted">${esc(fmtDate(latest.date))}</div>` : ''}${latest.description ? `<p class="small">${esc(latest.description)}</p>` : ''}${linksHTML(latest)}<a href="#/weeks" class="small">See all weeks →</a></div>` : ''}
+      <div class="card"><h2>Teams <a class="right" href="#/leaderboard">Full board</a></h2>
+        ${M.board.slice(0, 4).map((t, i) => `<div class="list-row"><span class="num muted" style="width:18px">${i + 1}</span><div class="grow"><div style="font-weight:${t.team === myTeam ? 700 : 500}">${esc(t.team)}${t.team === myTeam ? ' (you)' : ''}</div>${bar(t.pct)}</div><span class="num" style="font-weight:600">${t.pct}%</span></div>`).join('') || '<div class="empty">Teams haven’t been set.</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewWeeks(M) {
+  const ro = S.isExec;
+  const email = S.user.email;
+  return `<div class="pagehead"><div><h1>${ro ? 'Weeks' : 'My weeks'}</h1><p>${ro ? 'What analysts see. Edit weeks and tasks in Admin.' : 'Materials and tasks for each week.'}</p></div></div>
+  ${M.visible.map(m => {
+    const locked = m.status !== 'open';
+    const its = m.items.filter(i => i.counts !== false);
+    const done = its.filter(i => M.isDone(email, i)).length;
+    const complete = !locked && its.length && done === its.length;
+    const chip = locked ? '<span class="pill grey">Not open yet</span>' : ro ? `<span class="pill">${its.length} tasks</span>` : complete ? '<span class="pill good">✓ Complete</span>' : `<span class="pill">${done}/${its.length}</span>`;
+    return `<details class="wk" data-id="${esc(m.id)}" ${!locked && (!complete || ro) ? 'open' : ''}>
+      <summary><span class="wklabel">${esc(m.week)}</span><span><div style="font-weight:600">${esc(m.title)}</div>${m.date ? `<div class="small muted">${esc(fmtDate(m.date))}</div>` : ''}</span><span class="summ-right">${chip}</span></summary>
+      <div class="wkbody">${m.description ? `<p>${esc(m.description)}</p>` : ''}${locked ? '' : linksHTML(m)}
+        <ul class="tasks">${m.items.map(i => taskHTML(M, Object.assign({ week: m.week }, i), { readonly: locked || ro })).join('') || '<li class="task muted">No tasks this week.</li>'}</ul></div>
+    </details>`;
+  }).join('') || '<div class="card empty">No weeks yet.</div>'}`;
+}
+
+function viewBoard(M) {
+  const mine = S.me.team;
+  return `<div class="pagehead"><div><h1>Leaderboard</h1><p>Team score is the average completion of its members, so team size doesn’t matter.</p></div></div>
+  <div class="grid g12">
+    <div class="card"><h2>Teams</h2>
+      ${M.board.map((t, i) => `<div class="team ${t.team === mine ? 'mine' : ''}"><div class="rank">${i + 1}</div><div style="font-weight:600">${esc(t.team)}${t.team === mine ? ' <span class="muted" style="font-weight:500">· your team</span>' : ''}</div><div class="pct">${t.pct}%</div><div>${bar(t.pct)}<div class="who" style="margin-top:4px">${t.members.map(m => esc(m.name || m.email)).join(', ')}</div></div></div>`).join('') || '<div class="empty">Teams haven’t been set yet.</div>'}
+    </div>
+    <div class="card"><h2>Average completion by week</h2>
+      ${weekBars(M) || '<div class="empty">Nothing open yet.</div>'}
+      <p class="tiny muted" style="margin:10px 0 0">Average share of each week’s tasks done across all analysts.</p>
+    </div>
+  </div>`;
+}
+
+function weekBars(M) {
+  return M.weekStats.filter(w => w.hasItems).map(w => `<div class="hbar" data-tip="${esc(w.m.week)}: ${w.avg}% average · ${w.full} of ${w.n} finished everything">
+    <div class="k">${esc(w.m.week)} <span class="muted">${esc(w.m.title)}</span></div>
+    <div class="track"><i style="width:${w.avg}%"></i></div><div class="v">${w.avg}%</div></div>`).join('');
+}
+
+// ---------- exec views ----------
+function viewExec(M) {
+  const A = M.analysts;
+  const st = M.stats;
+  const caught = A.filter(a => st[a.email].total && st[a.email].pct === 100).length;
+  const behind = A.filter(a => st[a.email].total && st[a.email].pct < 50);
+  const execItems = M.countable.filter(i => i.kind === 'exec');
+  const toConfirm = A.reduce((s, a) => s + execItems.filter(i => !M.isDone(a.email, i)).length, 0);
+  const sorted = A.slice().sort(sorter(M));
+  const attention = A.slice().filter(a => st[a.email].total).sort((a, b) => st[a.email].pct - st[b.email].pct || st[a.email].last - st[b.email].last).filter(a => st[a.email].pct < 50).slice(0, 6);
+  const arrow = k => S.ui.sort.key === k ? (S.ui.sort.dir > 0 ? ' ↑' : ' ↓') : '';
+  return `<div class="pagehead"><div><h1>Exec dashboard</h1><p>${A.length} analysts · ${M.open.length} open week${M.open.length === 1 ? '' : 's'} · ${M.countable.length} counted tasks</p></div>
+    <div class="right"><a class="btn sec" href="#/attendance">Confirm attendance</a><a class="btn sec" href="#/admin">Admin</a></div></div>
+  <div class="grid g5">
+    ${tile('Average completion', M.avg + '%', 'Across all analysts', 'hero')}
+    ${tile('Caught up', `${caught}<span class="muted" style="font-size:18px">/${A.length}</span>`, 'Everything done')}
+    ${tile('Behind', `${behind.length ? '⚠ ' : ''}${behind.length}`, 'Under 50% complete', behind.length ? 'crit' : '')}
+    ${tile('To confirm', toConfirm, 'Attendance and other exec checks')}
+    ${tile('Teams', M.board.length, M.board[0] ? `${esc(M.board[0].team)} leads at ${M.board[0].pct}%` : 'Not set')}
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h2>Average completion by week</h2>${weekBars(M) || '<div class="empty">No open weeks with tasks.</div>'}</div>
+    <div class="card"><h2>Needs attention <span class="right muted">Under 50%</span></h2>
+      ${attention.map(a => `<div class="list-row click" data-act="open-member" data-email="${esc(a.email)}" style="cursor:pointer"><span class="avatar">${esc(initials(a.name))}</span><div class="grow"><div style="font-weight:600">${esc(a.name || a.email)}</div><div class="tiny muted">${esc(a.team || 'No team')} · ${st[a.email].missing.length} missing · active ${ago(st[a.email].last)}</div></div><span class="pill crit">⚠ ${st[a.email].pct}%</span></div>`).join('') || '<div class="empty">✓ Nobody is under 50%.</div>'}
+    </div>
+  </div>
+  <div class="card mt"><h2>All analysts <span class="right"><input class="inp" data-act="filter" placeholder="Search name or team" style="width:220px" value="${esc(S.ui.q || '')}"></span></h2>
+    <div class="tbl-wrap"><table class="tbl" id="atbl"><thead><tr>
+      <th data-sort="name">Name${arrow('name')}</th><th data-sort="team">Team${arrow('team')}</th><th data-sort="pct">Progress${arrow('pct')}</th><th data-sort="done">Tasks${arrow('done')}</th><th data-sort="last">Last active${arrow('last')}</th><th>Status</th></tr></thead>
+      <tbody>${sorted.map(a => { const s = st[a.email]; return `<tr class="click" data-act="open-member" data-email="${esc(a.email)}" data-q="${esc((a.name + ' ' + a.team + ' ' + a.email).toLowerCase())}">
+        <td><div style="font-weight:600">${esc(a.name || a.email)}</div><div class="tiny muted">${esc(a.email)}</div></td>
+        <td>${esc(a.team || '—')}</td>
+        <td><div class="pc">${bar(s.pct)}<span class="num" style="font-weight:600">${s.pct}%</span></div></td>
+        <td class="num">${s.done}/${s.total}</td><td class="muted">${ago(s.last)}</td><td>${statusPill(s)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">No analysts yet. Add them in Admin.</td></tr>'}</tbody></table></div>
+  </div>`;
+}
+
+function sorter(M) {
+  const { key, dir } = S.ui.sort;
+  const st = M.stats;
+  return (a, b) => {
+    let x, y;
+    if (key === 'name') { x = (a.name || '').toLowerCase(); y = (b.name || '').toLowerCase(); }
+    else if (key === 'team') { x = a.team || '~'; y = b.team || '~'; return dir * x.localeCompare(y, undefined, { numeric: true }) || (a.name || '').localeCompare(b.name || ''); }
+    else if (key === 'done') { x = st[a.email].done; y = st[b.email].done; }
+    else if (key === 'last') { x = st[a.email].last; y = st[b.email].last; }
+    else { x = st[a.email].pct; y = st[b.email].pct; }
+    return (x < y ? -1 : x > y ? 1 : 0) * dir || (a.name || '').localeCompare(b.name || '');
+  };
+}
+
+function viewMember(M, email) {
+  const a = M.members.find(m => m.email === email);
+  if (!a) return `<p><a href="#/exec">← Back</a></p><div class="card empty">That member no longer exists.</div>`;
+  const s = M.stats[email] || { pct: 0, done: 0, total: 0, missing: [], last: 0 };
+  const subs = S.data.submissions[email] || {};
+  return `<p style="margin:0 0 14px"><a href="#/exec">← Exec dashboard</a></p>
+  <div class="pagehead"><span class="avatar" style="width:46px;height:46px;font-size:16px">${esc(initials(a.name))}</span><div><h1>${esc(a.name || a.email)}</h1><p>${esc(a.team || 'No team')} · ${esc(a.email)} · active ${ago(s.last)}</p></div>
+    <div class="right">${statusPill(s)}</div></div>
+  <div class="grid g4">${tile('Progress', s.pct + '%', '', 'hero')}${tile('Tasks done', `${s.done}/${s.total}`)}${tile('Missing', s.missing.length)}${tile('Role', a.role === 'exec' ? 'Exec' : 'Analyst')}</div>
+  ${M.visible.map(m => `<div class="card mt"><h2>${esc(m.week)} · ${esc(m.title)} ${m.status !== 'open' ? '<span class="pill grey">Not open</span>' : ''}</h2>
+    <ul class="tasks">${m.items.map(it => {
+      const done = M.isDone(email, it);
+      const sv = subs[it.id];
+      const val = sv && sv.value ? (it.kind === 'link' ? `<a href="${safeUrl(sv.value)}" target="_blank" rel="noopener">${esc(sv.value)}</a>` : esc(sv.value)) : '';
+      const control = it.kind === 'exec'
+        ? `<button class="box ${done ? 'on' : ''}" data-act="confirm" data-email="${esc(email)}" data-id="${esc(it.id)}" data-done="${done ? 1 : 0}" title="${done ? 'Undo' : 'Confirm'}">${done ? '✓' : ''}</button>`
+        : `<span class="box ${done ? 'on' : ''}">${done ? '✓' : ''}</span>`;
+      return `<li class="task ${done ? 'done' : ''}">${control}<div class="lbl">${esc(it.label)} <span class="tiny muted">${it.kind === 'exec' ? '· exec confirms' : ''}</span></div><span class="val" style="max-width:320px">${val}</span></li>`;
+    }).join('') || '<li class="task muted">No tasks.</li>'}</ul></div>`).join('')}`;
+}
+
+function viewAttendance(M) {
+  const weeks = M.visible.filter(m => m.items.some(i => i.kind === 'exec'));
+  if (!S.ui.attWeek || !weeks.some(w => w.id === S.ui.attWeek)) S.ui.attWeek = (weeks.filter(w => w.status === 'open').slice(-1)[0] || weeks[0] || {}).id;
+  const m = weeks.find(w => w.id === S.ui.attWeek);
+  const A = M.analysts.slice().sort((a, b) => (a.team || '~').localeCompare(b.team || '~', undefined, { numeric: true }) || (a.name || '').localeCompare(b.name || ''));
+  const head = `<div class="pagehead"><div><h1>Confirm</h1><p>Attendance and anything else only exec can tick. Click a box to confirm or undo.</p></div>
+    <div class="right"><select class="inp" data-act="att-week" style="width:auto">${weeks.map(w => `<option value="${esc(w.id)}" ${w.id === S.ui.attWeek ? 'selected' : ''}>${esc(w.week)} — ${esc(w.title)}</option>`).join('')}</select></div></div>`;
+  if (!m) return head + '<div class="card empty">No weeks have exec-confirmed tasks.</div>';
+  const items = m.items.filter(i => i.kind === 'exec');
+  return head + `<div class="card"><div class="tbl-wrap"><table class="tbl grid-tbl"><thead><tr><th>Analyst</th>${items.map(i => `<th>${esc(i.label)}<div><button class="btn ghost sm" data-act="confirm-all" data-id="${esc(i.id)}">Mark all</button></div></th>`).join('')}</tr></thead>
+    <tbody>${A.map(a => `<tr><td><b>${esc(a.name || a.email)}</b><div class="tiny muted">${esc(a.team || 'No team')}</div></td>${items.map(i => { const on = M.isDone(a.email, i); return `<td><button class="box ${on ? 'on' : ''}" data-act="confirm" data-email="${esc(a.email)}" data-id="${esc(i.id)}" data-done="${on ? 1 : 0}" aria-label="${on ? 'Undo' : 'Confirm'}">${on ? '✓' : ''}</button></td>`; }).join('')}</tr>`).join('') || `<tr><td colspan="${items.length + 1}" class="empty">No analysts.</td></tr>`}</tbody></table></div></div>`;
+}
+
+// ---------- admin ----------
+function viewAdmin(M, tab) {
+  const tabs = [['members', 'Members'], ['weeks', 'Weeks & tasks'], ['teams', 'Teams'], ['export', 'Export']];
+  const head = `<div class="pagehead"><div><h1>Admin</h1><p>Changes save straight away and show up for everyone.</p></div></div>
+    <nav class="subtabs">${tabs.map(([k, l]) => `<a href="#/admin/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
+  if (tab === 'weeks') return head + adminWeeks(M);
+  if (tab === 'teams') return head + adminTeams(M);
+  if (tab === 'export') return head + adminExport(M);
+  return head + adminMembers(M);
+}
+function delBtn(key, label = 'Delete') {
+  const armed = S.ui.armed === key;
+  return `<button class="btn danger sm ${armed ? 'armed' : ''}" data-act="del" data-key="${esc(key)}">${armed ? 'Click again to delete' : label}</button>`;
+}
+function teamOptions(M) { return [...new Set(M.members.map(m => m.team).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); }
+
+function adminMembers(M) {
+  const list = M.members.slice().sort((a, b) => (a.role === 'exec' ? 0 : 1) - (b.role === 'exec' ? 0 : 1) || (a.team || '~').localeCompare(b.team || '~', undefined, { numeric: true }) || (a.name || '').localeCompare(b.name || ''));
+  const teams = teamOptions(M);
+  const dl = `<datalist id="teamlist">${teams.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+  const row = m => {
+    if (S.ui.editMember === m.email) {
+      return `<tr><td colspan="6"><form data-act="member-save" data-email="${esc(m.email)}" class="formgrid">
+        <label class="f">Name<input class="inp" name="name" value="${esc(m.name)}" required></label>
+        <label class="f">Email<input class="inp" value="${esc(m.email)}" disabled title="To change an email, delete and re-add the member"></label>
+        <label class="f">Team<input class="inp" name="team" list="teamlist" value="${esc(m.team)}"></label>
+        <label class="f">Role<select class="inp" name="role"><option value="member" ${m.role !== 'exec' ? 'selected' : ''}>Analyst</option><option value="exec" ${m.role === 'exec' ? 'selected' : ''}>Exec</option></select></label>
+        <label class="f">Status<select class="inp" name="active"><option value="1" ${m.active !== false ? 'selected' : ''}>Active</option><option value="0" ${m.active === false ? 'selected' : ''}>Inactive (can’t sign in)</option></select></label>
+        <div class="row" style="align-self:end"><button class="btn">Save</button><button type="button" class="btn sec" data-act="member-cancel">Cancel</button></div>
+      </form></td></tr>`;
+    }
+    return `<tr><td><b>${esc(m.name || '—')}</b></td><td class="small">${esc(m.email)}</td><td>${esc(m.team || '—')}</td>
+      <td>${m.role === 'exec' ? '<span class="pill">Exec</span>' : '<span class="pill grey">Analyst</span>'}</td>
+      <td>${m.active === false ? '<span class="pill warn">Inactive</span>' : '<span class="pill good">✓ Active</span>'}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sec sm" data-act="member-edit" data-email="${esc(m.email)}">Edit</button> ${delBtn('member:' + m.email, 'Remove')}</td></tr>`;
+  };
+  return `${dl}<div class="grid g2">
+      <div class="card"><h2>Add a member</h2>
+        <form data-act="member-add" class="formgrid">
+          <label class="f">Name<input class="inp" name="name" required></label>
+          <label class="f">Email they sign in with<input class="inp" name="email" type="email" required></label>
+          <label class="f">Team<input class="inp" name="team" list="teamlist"></label>
+          <label class="f">Role<select class="inp" name="role"><option value="member">Analyst</option><option value="exec">Exec</option></select></label>
+          <div style="align-self:end"><button class="btn">Add member</button></div>
+        </form></div>
+      <div class="card"><h2>Add many at once</h2>
+        <form data-act="member-bulk" class="stack" style="gap:10px">
+          <textarea class="inp" name="lines" rows="4" placeholder="One per line: Name, email, team&#10;Ana Lopez, ana@ucsd.edu, Team 2"></textarea>
+          <div class="row"><button class="btn sec">Add all</button><span class="tiny muted">Existing emails are updated, not duplicated.</span></div>
+        </form></div>
+    </div>
+    <div class="card mt"><h2>Members <span class="right muted">${M.members.length} total · ${M.analysts.length} active analysts</span></h2>
+      <div class="tbl-wrap"><table class="tbl members"><thead><tr><th>Name</th><th>Email (Google sign-in)</th><th>Team</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${list.map(row).join('') || '<tr><td colspan="6" class="empty">No members yet.</td></tr>'}</tbody></table></div>
+    </div>`;
+}
+
+function adminWeeks(M) {
+  const kinds = [['check', 'Tick box'], ['link', 'Submit a link'], ['text', 'Type an answer'], ['exec', 'Exec confirms']];
+  const itemRow = it => `<div class="it-row"><input type="hidden" name="id" value="${esc(it.id || '')}">
+    <input class="inp" name="label" value="${esc(it.label || '')}" placeholder="Task, e.g. Reflection video">
+    <select class="inp" name="kind">${kinds.map(([k, l]) => `<option value="${k}" ${it.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label class="small row" style="gap:6px"><input type="checkbox" name="counts" ${it.counts !== false ? 'checked' : ''}> Counts</label>
+    <button type="button" class="btn ghost sm" data-act="item-rm" title="Remove task">✕</button></div>`;
+  S.ui.itemRowTpl = itemRow({});
+  const statusSel = m => `<select class="inp" data-act="week-status" data-id="${esc(m.id)}" style="width:auto">${[['open', 'Open'], ['locked', 'Not open yet'], ['hidden', 'Hidden']].map(([k, l]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const card = (m, i, arr) => {
+    if (S.ui.editWeek === m.id) {
+      return `<div class="wk-admin"><form data-act="week-save" data-id="${esc(m.id)}" class="stack" style="gap:12px">
+        <div class="formgrid">
+          <label class="f">Label<input class="inp" name="week" value="${esc(m.week)}" placeholder="Week 9" required></label>
+          <label class="f" style="grid-column:span 2">Title<input class="inp" name="title" value="${esc(m.title)}" required></label>
+          <label class="f">Date<input class="inp" type="date" name="date" value="${esc(m.date || '')}"></label>
+          <label class="f">Status<select class="inp" name="status">${[['open', 'Open'], ['locked', 'Not open yet'], ['hidden', 'Hidden']].map(([k, l]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <label class="f">Description<textarea class="inp" name="description" rows="2">${esc(m.description || '')}</textarea></label>
+        <label class="f">Links, one per line as <code>Label | https://…</code><textarea class="inp" name="links" rows="3">${esc(m.links.map(l => (l.label || '') + ' | ' + l.url).join('\n'))}</textarea></label>
+        <div><div class="small" style="font-weight:600;margin-bottom:6px">Tasks</div><div class="items">${m.items.map(itemRow).join('')}</div>
+          <button type="button" class="btn sec sm" data-act="item-add">+ Add task</button>
+          <p class="tiny muted" style="margin:6px 0 0">“Counts” puts the task in progress % and the leaderboard. Removing a task hides anyone’s progress on it.</p></div>
+        <div class="row"><button class="btn">Save week</button><button type="button" class="btn sec" data-act="week-cancel">Cancel</button><span style="margin-left:auto">${delBtn('week:' + m.id, 'Delete week')}</span></div>
+      </form></div>`;
+    }
+    return `<div class="wk-admin"><div class="head">
+      <div class="row" style="gap:2px"><button class="btn ghost sm" data-act="week-move" data-id="${esc(m.id)}" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button><button class="btn ghost sm" data-act="week-move" data-id="${esc(m.id)}" data-dir="1" ${i === arr.length - 1 ? 'disabled' : ''} title="Move down">↓</button></div>
+      <span class="wklabel">${esc(m.week)}</span><div style="flex:1;min-width:160px"><b>${esc(m.title)}</b><div class="tiny muted">${m.date ? esc(fmtDate(m.date)) + ' · ' : ''}${m.items.length} tasks · ${m.links.length} links</div></div>
+      ${statusSel(m)}<button class="btn sec sm" data-act="week-edit" data-id="${esc(m.id)}">Edit</button></div></div>`;
+  };
+  return `<div class="row" style="margin-bottom:14px"><button class="btn" data-act="week-add">+ Add week</button><span class="small muted">Open = visible and counted. Not open yet = shown greyed out. Hidden = invisible to analysts.</span></div>
+    ${M.modules.map(card).join('') || '<div class="card empty">No weeks yet.</div>'}`;
+}
+
+function adminTeams(M) {
+  const teams = teamOptions(M);
+  const sh = S.ui.shuffle;
+  const unassigned = M.analysts.filter(a => !a.team);
+  return `<div class="grid g21">
+    <div class="card"><h2>Teams <span class="right muted">${teams.length} teams</span></h2>
+      ${teams.map(t => { const ms = M.analysts.filter(a => a.team === t); return `<div class="list-row"><div class="grow"><form data-act="team-rename" data-team="${esc(t)}" class="row"><input class="inp" name="name" value="${esc(t)}" style="max-width:200px"><button class="btn sec sm">Rename</button></form><div class="small muted" style="margin-top:4px">${ms.map(m => esc(m.name)).join(', ') || 'No active analysts'}</div></div><span class="pill grey">${ms.length}</span></div>`; }).join('') || '<div class="empty">No teams yet.</div>'}
+      ${unassigned.length ? `<p class="small" style="margin:12px 0 0"><span class="pill warn">No team</span> ${unassigned.map(a => esc(a.name)).join(', ')}</p>` : ''}
+      <p class="tiny muted" style="margin:12px 0 0">To move one person, edit them in Members.</p>
+    </div>
+    <div class="card"><h2>Reshuffle</h2>
+      <form data-act="shuffle" class="row"><label class="f" style="flex:1">Number of teams<input class="inp" type="number" name="n" min="2" max="20" value="${sh ? sh.n : Math.max(2, teams.length || 6)}"></label><button class="btn sec" style="align-self:end">Preview</button></form>
+      ${sh ? `<div class="mt">${sh.teams.map((t, i) => `<div class="small" style="margin-bottom:6px"><b>Team ${i + 1}:</b> ${t.map(a => esc(a.name)).join(', ')}</div>`).join('')}
+        <div class="row mt"><button class="btn" data-act="shuffle-apply">Apply these teams</button><button class="btn sec" data-act="shuffle-cancel">Cancel</button></div>
+        <p class="tiny muted">Replaces every analyst’s current team.</p></div>` : '<p class="tiny muted">Randomly splits active analysts into even teams. You see the result before anything changes.</p>'}
+    </div>
+  </div>`;
+}
+
+function adminExport(M) {
+  return `<div class="grid g2">
+    <div class="card"><h2>Progress</h2><p class="small muted">One row per analyst: overall %, and every counted task (done, or what they submitted).</p><button class="btn" data-act="export-progress">Download progress (CSV)</button></div>
+    <div class="card"><h2>Roster</h2><p class="small muted">Everyone on the member list with team and role.</p><button class="btn sec" data-act="export-roster">Download roster (CSV)</button></div>
+  </div>`;
+}
+
+// ---------- actions ----------
+async function run(p, okMsg) { try { await p; if (okMsg) toast(okMsg); } catch (e) { console.error(e); toast(errMsg(e)); } }
+const newId = p => p + '-' + Math.random().toString(36).slice(2, 8);
+
+function collectWeek(form, m) {
+  const f = form.elements;
+  const links = f.links.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf('|'); return i > -1 ? { label: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { label: 'Link', url: l }; });
+  const bad = links.find(l => !/^https:\/\//i.test(l.url));
+  if (bad) { toast('Links must start with https://'); return null; }
+  const items = [...form.querySelectorAll('.it-row')].map(r => ({
+    id: r.querySelector('[name=id]').value || newId(m.id),
+    label: r.querySelector('[name=label]').value.trim(),
+    kind: r.querySelector('[name=kind]').value,
+    counts: r.querySelector('[name=counts]').checked
+  })).filter(i => i.label);
+  return { week: f.week.value.trim(), title: f.title.value.trim(), date: f.date.value, status: f.status.value, description: f.description.value.trim(), links, items, order: m.order || 0 };
+}
+
+function moduleData(m) { return { week: m.week, title: m.title, date: m.date || '', status: m.status, description: m.description || '', links: m.links, items: m.items, order: m.order || 0 }; }
+
+function csv(rows) { return rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n'); }
+function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-sort]');
+  if (!t) return;
+  if (t.dataset.sort) { const k = t.dataset.sort; S.ui.sort = { key: k, dir: S.ui.sort.key === k ? -S.ui.sort.dir : (k === 'name' || k === 'team' ? 1 : 1) }; return render(); }
+  const act = t.dataset.act;
+  if (t.tagName === 'FORM' || t.tagName === 'SELECT' || t.tagName === 'INPUT') return;
+  if (act !== 'del' && S.ui.armed) { S.ui.armed = null; }
+  const M = S.data ? model() : null;
+  switch (act) {
+    case 'signin': B.signIn().catch(err => { if (!/popup-closed|cancelled/.test(err && err.code || '')) renderSignIn(esc(errMsg(err))); }); break;
+    case 'signout': B.signOut(); location.hash = ''; break;
+    case 'check': {
+      const done = t.dataset.done !== '1';
+      run(B.setItem(S.user.email, t.dataset.id, done)); break;
+    }
+    case 'edit-task': S.ui.editing[t.dataset.id] = true; render(); break;
+    case 'open-member': location.hash = '#/exec/m/' + enc(t.dataset.email); break;
+    case 'confirm': run(B.setConfirm(t.dataset.email, t.dataset.id, t.dataset.done !== '1', S.user.email)); break;
+    case 'confirm-all': {
+      const ws = M.analysts.filter(a => !M.isDone(a.email, { id: t.dataset.id, kind: 'exec' })).map(a => ({ col: 'confirm', id: a.email, merge: true, data: { [t.dataset.id]: { by: S.user.email, at: '__now' } } }));
+      if (!ws.length) return toast('Everyone is already confirmed.');
+      run(B.batch(ws), `Confirmed ${ws.length}`); break;
+    }
+    case 'member-edit': S.ui.editMember = t.dataset.email; render(); break;
+    case 'member-cancel': S.ui.editMember = null; render(); break;
+    case 'week-edit': S.ui.editWeek = t.dataset.id; render(); break;
+    case 'week-cancel': S.ui.editWeek = null; render(); break;
+    case 'week-add': {
+      const id = newId('m');
+      const order = Math.max(0, ...M.modules.map(m => m.order || 0)) + 1;
+      S.ui.editWeek = id;
+      run(B.saveModule(id, { week: 'Week ' + (M.modules.length + 1), title: 'New week', date: '', status: 'locked', description: '', links: [], items: [], order }));
+      break;
+    }
+    case 'week-move': {
+      const i = M.modules.findIndex(m => m.id === t.dataset.id); const j = i + Number(t.dataset.dir);
+      if (j < 0 || j >= M.modules.length) return;
+      const a = M.modules[i], b = M.modules[j];
+      const oa = a.order === b.order ? i : a.order, ob = a.order === b.order ? j : b.order;
+      run(B.batch([{ col: 'modules', id: a.id, merge: true, data: { order: ob } }, { col: 'modules', id: b.id, merge: true, data: { order: oa } }]));
+      break;
+    }
+    case 'item-add': { const box = t.parentElement.querySelector('.items'); box.insertAdjacentHTML('beforeend', S.ui.itemRowTpl); box.lastElementChild.querySelector('[name=label]').focus(); break; }
+    case 'item-rm': t.closest('.it-row').remove(); break;
+    case 'del': {
+      const key = t.dataset.key;
+      if (S.ui.armed !== key) { S.ui.armed = key; return render(); }
+      S.ui.armed = null;
+      const [kind, ...rest] = key.split(':'); const id = rest.join(':');
+      if (kind === 'member') run(B.deleteMember(id), 'Member removed');
+      if (kind === 'week') { S.ui.editWeek = null; run(B.deleteModule(id), 'Week deleted'); }
+      break;
+    }
+    case 'shuffle-apply': {
+      const sh = S.ui.shuffle; if (!sh) return;
+      const ws = []; sh.teams.forEach((tm, i) => tm.forEach(a => ws.push({ col: 'members', id: a.email, merge: true, data: { team: 'Team ' + (i + 1) } })));
+      S.ui.shuffle = null; run(B.batch(ws), 'Teams updated'); break;
+    }
+    case 'shuffle-cancel': S.ui.shuffle = null; render(); break;
+    case 'export-progress': {
+      const head = ['Name', 'Email', 'Team', 'Overall %', ...M.countable.map(i => `${i.week}: ${i.label}`)];
+      const rows = M.analysts.map(a => [a.name, a.email, a.team, M.stats[a.email].pct, ...M.countable.map(i => { const d = M.isDone(a.email, i); const sv = (S.data.submissions[a.email] || {})[i.id]; return d ? (sv && sv.value ? sv.value : 'done') : ''; })]);
+      download('180dc-progress.csv', csv([head, ...rows])); break;
+    }
+    case 'export-roster': download('180dc-roster.csv', csv([['Name', 'Email', 'Team', 'Role', 'Active'], ...M.members.map(m => [m.name, m.email, m.team, m.role, m.active !== false ? 'yes' : 'no'])])); break;
+  }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.act === 'att-week') { S.ui.attWeek = t.value; render(); }
+  if (t.dataset.act === 'week-status') { const M = model(); const m = M.modules.find(x => x.id === t.dataset.id); if (m) run(B.saveModule(m.id, Object.assign(moduleData(m), { status: t.value })), 'Saved'); t.blur(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.act === 'filter') {
+    S.ui.q = t.value; const q = t.value.trim().toLowerCase();
+    document.querySelectorAll('#atbl tbody tr[data-q]').forEach(r => { r.style.display = !q || r.dataset.q.includes(q) ? '' : 'none'; });
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target; const act = f.dataset.act; if (!act) return;
+  e.preventDefault();
+  const M = model();
+  const v = n => (f.elements[n] ? f.elements[n].value.trim() : '');
+  if (act === 'save-task') {
+    const val = v('v'); const it = M.countable.find(i => i.id === f.dataset.id) || M.modules.flatMap(m => m.items).find(i => i.id === f.dataset.id);
+    if (!val) return;
+    if (it && it.kind === 'link' && !/^https?:\/\//i.test(val)) return toast('That doesn’t look like a link. It should start with https://');
+    delete S.ui.editing[f.dataset.id]; f.querySelector('input').blur();
+    run(B.setItem(S.user.email, f.dataset.id, true, val), 'Saved');
+  }
+  if (act === 'member-add') {
+    const email = v('email').toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Enter a valid email.');
+    if (M.members.some(m => m.email === email)) return toast('That email is already a member. Edit them in the list instead.');
+    const data = { name: v('name') || email, team: v('team'), role: f.elements.role.value, active: true };
+    f.reset(); document.activeElement && document.activeElement.blur();
+    run(B.saveMember(email, data), 'Member added');
+  }
+  if (act === 'member-save') {
+    const email = f.dataset.email; S.ui.editMember = null; document.activeElement && document.activeElement.blur();
+    run(B.saveMember(email, { name: v('name'), team: v('team'), role: f.elements.role.value, active: f.elements.active.value === '1' }), 'Saved');
+  }
+  if (act === 'member-bulk') {
+    const lines = f.elements.lines.value.split('\n').map(l => l.trim()).filter(Boolean);
+    const ws = []; const bad = [];
+    lines.forEach(l => { const p = l.split(/\t|,/).map(x => x.trim()); const email = (p.find(x => x.includes('@')) || '').toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad.push(l); const rest = p.filter(x => x && x.toLowerCase() !== email); const existing = M.members.find(m => m.email === email); ws.push({ col: 'members', id: email, merge: true, data: { name: rest[0] || (existing && existing.name) || email, team: rest[1] || (existing && existing.team) || '', role: (existing && existing.role) || 'member', active: true } }); });
+    if (bad.length) return toast(`Couldn’t read ${bad.length} line${bad.length > 1 ? 's' : ''} (no valid email). Nothing added.`);
+    if (!ws.length) return;
+    f.reset(); document.activeElement && document.activeElement.blur(); run(B.batch(ws), `Added or updated ${ws.length}`);
+  }
+  if (act === 'week-save') {
+    const m = M.modules.find(x => x.id === f.dataset.id); if (!m) return;
+    const data = collectWeek(f, m); if (!data) return;
+    const ids = data.items.map(i => i.id); if (new Set(ids).size !== ids.length) return toast('Two tasks share an id. Remove one and re-add it.');
+    S.ui.editWeek = null; document.activeElement && document.activeElement.blur();
+    run(B.saveModule(m.id, data), 'Week saved');
+  }
+  if (act === 'team-rename') {
+    const from = f.dataset.team, to = v('name'); if (!to || to === from) return;
+    const ws = M.members.filter(m => m.team === from).map(m => ({ col: 'members', id: m.email, merge: true, data: { team: to } }));
+    document.activeElement && document.activeElement.blur(); run(B.batch(ws), 'Team renamed');
+  }
+  if (act === 'shuffle') {
+    const n = Math.max(2, Math.min(20, parseInt(v('n'), 10) || 2));
+    const a = M.analysts.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    const teams = Array.from({ length: n }, () => []); a.forEach((x, i) => teams[i % n].push(x));
+    S.ui.shuffle = { n, teams }; document.activeElement && document.activeElement.blur(); render();
+  }
+});
+
+// hover tooltips for charts
+const tip = document.getElementById('tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.classList.remove('show'); return; }
+  tip.textContent = t.dataset.tip; tip.classList.add('show');
+  const x = Math.min(window.innerWidth - tip.offsetWidth - 10, e.clientX + 14); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+
+boot();
+</script>
+
+<script type="module">
+// Firebase backend. Skipped when a test backend is already present.
+if (!window.PortalBackend) {
+  const V = '10.12.2';
+  const cfg = (window.PORTAL_CONFIG || {}).firebase || {};
+  if (!cfg.apiKey || cfg.apiKey === 'PASTE') {
+    window.PortalBackend = { configError: 'The portal isn’t connected to its database yet (config.js).' };
+    window.dispatchEvent(new Event('portal-backend'));
+  } else {
+    const [{ initializeApp }, A, F] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)
+    ]);
+    const app = initializeApp(cfg);
+    const auth = A.getAuth(app);
+    const db = F.getFirestore(app);
+    const ms = v => v && typeof v.toMillis === 'function' ? v.toMillis() : (typeof v === 'number' ? v : Date.now());
+    const now = () => F.serverTimestamp();
+    const fixNow = o => { if (o && typeof o === 'object') for (const k in o) { if (o[k] === '__now') o[k] = now(); else fixNow(o[k]); } return o; };
+    window.PortalBackend = {
+      onAuth(cb) { A.onAuthStateChanged(auth, u => cb(u && u.email ? { email: u.email.toLowerCase(), name: u.displayName || '', photo: u.photoURL || '' } : null)); },
+      signIn() { const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return A.signInWithPopup(auth, p); },
+      signOut() { return A.signOut(auth); },
+      async getMember(email) {
+        try { const s = await F.getDoc(F.doc(db, 'members', email)); return s.exists() ? s.data() : null; }
+        catch (e) { if (e && e.code === 'permission-denied') return null; throw e; }
+      },
+      subscribe({ email, exec }, onData, onError) {
+        const st = { members: {}, modules: {}, progress: {}, confirm: {}, submissions: {} };
+        const got = new Set(); const need = 5; let t;
+        const emit = () => { clearTimeout(t); t = setTimeout(() => { if (got.size >= need) onData(JSON.parse(JSON.stringify(st))); }, 30); };
+        const norm = {
+          members: d => d, modules: d => d,
+          progress: d => ({ done: Object.fromEntries(Object.entries(d.done || {}).map(([k, v]) => [k, ms(v)])) }),
+          confirm: d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { by: v && v.by || '', at: ms(v && v.at) }])),
+          submissions: d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { value: v && v.value || '', at: ms(v && v.at) }]))
+        };
+        const unsubs = [];
+        const col = name => unsubs.push(F.onSnapshot(F.collection(db, name), snap => {
+          snap.docChanges().forEach(c => { if (c.type === 'removed') delete st[name][c.doc.id]; else st[name][c.doc.id] = norm[name](c.doc.data()); });
+          got.add(name); emit();
+        }, e => onError && onError(e)));
+        ['members', 'modules', 'progress', 'confirm'].forEach(col);
+        if (exec) col('submissions');
+        else unsubs.push(F.onSnapshot(F.doc(db, 'submissions', email), s => { st.submissions = s.exists() ? { [email]: norm.submissions(s.data()) } : {}; got.add('submissions'); emit(); }, e => onError && onError(e)));
+        return () => unsubs.forEach(u => u());
+      },
+      setItem(email, itemId, done, value) {
+        const b = F.writeBatch(db);
+        b.set(F.doc(db, 'progress', email), { done: { [itemId]: done ? now() : F.deleteField() } }, { merge: true });
+        if (value !== undefined || !done) b.set(F.doc(db, 'submissions', email), { [itemId]: done && value ? { value, at: now() } : F.deleteField() }, { merge: true });
+        return b.commit();
+      },
+      setConfirm(email, itemId, done, by) { return F.setDoc(F.doc(db, 'confirm', email), { [itemId]: done ? { by, at: now() } : F.deleteField() }, { merge: true }); },
+      saveMember(email, data) { return F.setDoc(F.doc(db, 'members', email), data, { merge: true }); },
+      deleteMember(email) { return F.deleteDoc(F.doc(db, 'members', email)); },
+      saveModule(id, data) { return F.setDoc(F.doc(db, 'modules', id), data); },
+      deleteModule(id) { return F.deleteDoc(F.doc(db, 'modules', id)); },
+      async batch(list) {
+        for (let i = 0; i < list.length; i += 400) {
+          const b = F.writeBatch(db);
+          list.slice(i, i + 400).forEach(w => b.set(F.doc(db, w.col, w.id), fixNow(w.data), w.merge ? { merge: true } : {}));
+          await b.commit();
+        }
+      }
+    };
+    window.dispatchEvent(new Event('portal-backend'));
+  }
+}
+</script>
+</body>
+</html>
